@@ -1,0 +1,2 @@
+SELECT "all-your-base".value, [order], `select`, "a ""quoted"" name" FROM "all-your-base";
+SELECT j.key, j.value, key, row, current, result, input, name FROM json_each(payload) j;

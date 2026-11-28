@@ -1,0 +1,46 @@
+<span class="hljs-keyword">ALTER</span> <span class="hljs-keyword">TABLE</span> &quot;armstrong-numbers&quot;
+<span class="hljs-keyword">ADD</span> rest <span class="hljs-type">INTEGER</span>;
+
+<span class="hljs-keyword">ALTER</span> <span class="hljs-keyword">TABLE</span> &quot;armstrong-numbers&quot;
+<span class="hljs-keyword">ADD</span> exp <span class="hljs-type">INTEGER</span>;
+
+<span class="hljs-keyword">UPDATE</span> &quot;armstrong-numbers&quot;
+<span class="hljs-keyword">SET</span>
+  exp <span class="hljs-operator">=</span> <span class="hljs-built_in">IIF</span>(
+    <span class="hljs-built_in">INSTR</span>(number, <span class="hljs-string">&#x27;e&#x27;</span>) <span class="hljs-operator">!=</span> <span class="hljs-number">0</span>,
+    <span class="hljs-built_in">SUBSTR</span>(number, <span class="hljs-built_in">INSTR</span>(number, <span class="hljs-string">&#x27;e&#x27;</span>) <span class="hljs-operator">+</span> <span class="hljs-number">1</span>, <span class="hljs-built_in">LENGTH</span>(number)),
+    <span class="hljs-built_in">LENGTH</span>(NUMBER)
+  );
+
+<span class="hljs-keyword">UPDATE</span> &quot;armstrong-numbers&quot;
+<span class="hljs-keyword">SET</span>
+  result <span class="hljs-operator">=</span> <span class="hljs-number">0</span>;
+
+<span class="hljs-keyword">PRAGMA</span> recursive_triggers <span class="hljs-operator">=</span> <span class="hljs-keyword">ON</span>;
+
+<span class="hljs-keyword">CREATE</span> <span class="hljs-keyword">TRIGGER</span> <span class="hljs-keyword">IF</span> <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">EXISTS</span> &quot;update_armstrong-numbers&quot; <span class="hljs-keyword">AFTER</span>
+<span class="hljs-keyword">UPDATE</span> <span class="hljs-keyword">ON</span> &quot;armstrong-numbers&quot; <span class="hljs-keyword">WHEN</span> NEW.rest <span class="hljs-operator">&gt;</span> <span class="hljs-number">0</span> <span class="hljs-keyword">BEGIN</span>
+<span class="hljs-keyword">UPDATE</span> &quot;armstrong-numbers&quot;
+<span class="hljs-keyword">SET</span>
+  rest <span class="hljs-operator">=</span> NEW.rest <span class="hljs-operator">/</span> <span class="hljs-number">10</span>,
+  result <span class="hljs-operator">=</span> result <span class="hljs-operator">+</span> <span class="hljs-built_in">POWER</span>(NEW.rest <span class="hljs-operator">%</span> <span class="hljs-number">10</span>, exp)
+<span class="hljs-keyword">WHERE</span>
+  rest <span class="hljs-operator">=</span> NEW.rest;
+
+<span class="hljs-keyword">END</span>;
+
+<span class="hljs-keyword">UPDATE</span> &quot;armstrong-numbers&quot;
+<span class="hljs-keyword">SET</span>
+  rest <span class="hljs-operator">=</span> <span class="hljs-built_in">IIF</span>(
+    <span class="hljs-built_in">INSTR</span>(number, <span class="hljs-string">&#x27;e&#x27;</span>) <span class="hljs-operator">!=</span> <span class="hljs-number">0</span>,
+    <span class="hljs-built_in">SUBSTR</span>(
+      <span class="hljs-built_in">REPLACE</span>(number, <span class="hljs-string">&#x27;.&#x27;</span>, <span class="hljs-string">&#x27;&#x27;</span>),
+      <span class="hljs-number">0</span>,
+      <span class="hljs-built_in">INSTR</span>(number, <span class="hljs-string">&#x27;e&#x27;</span>) <span class="hljs-operator">-</span> <span class="hljs-number">1</span>
+    ),
+    number
+  );
+
+<span class="hljs-keyword">UPDATE</span> &quot;armstrong-numbers&quot;
+<span class="hljs-keyword">SET</span>
+  result <span class="hljs-operator">=</span> <span class="hljs-built_in">IIF</span>(result <span class="hljs-operator">=</span> number, <span class="hljs-literal">TRUE</span>, <span class="hljs-literal">FALSE</span>);

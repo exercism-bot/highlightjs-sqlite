@@ -1,0 +1,215 @@
+<span class="hljs-keyword">UPDATE</span> &quot;all-your-base&quot;
+<span class="hljs-keyword">SET</span>
+  result <span class="hljs-operator">=</span> <span class="hljs-built_in">JSON_OBJECT</span>(<span class="hljs-string">&#x27;error&#x27;</span>, <span class="hljs-string">&#x27;input base must be &gt;= 2&#x27;</span>)
+<span class="hljs-keyword">WHERE</span>
+  input_base <span class="hljs-operator">&lt;</span> <span class="hljs-number">2</span>
+  <span class="hljs-keyword">AND</span> result <span class="hljs-keyword">ISNULL</span>;
+
+<span class="hljs-keyword">UPDATE</span> &quot;all-your-base&quot;
+<span class="hljs-keyword">SET</span>
+  result <span class="hljs-operator">=</span> <span class="hljs-built_in">JSON_OBJECT</span>(<span class="hljs-string">&#x27;error&#x27;</span>, <span class="hljs-string">&#x27;output base must be &gt;= 2&#x27;</span>)
+<span class="hljs-keyword">WHERE</span>
+  output_base <span class="hljs-operator">&lt;</span> <span class="hljs-number">2</span>
+  <span class="hljs-keyword">AND</span> result <span class="hljs-keyword">ISNULL</span>;
+
+<span class="hljs-keyword">UPDATE</span> &quot;all-your-base&quot;
+<span class="hljs-keyword">SET</span>
+  result <span class="hljs-operator">=</span> <span class="hljs-built_in">JSON_OBJECT</span>(
+    <span class="hljs-string">&#x27;error&#x27;</span>,
+    <span class="hljs-string">&#x27;all digits must satisfy 0 &lt;= d &lt; input base&#x27;</span>
+  )
+<span class="hljs-keyword">WHERE</span>
+  (
+    <span class="hljs-keyword">SELECT</span>
+      <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>)
+    <span class="hljs-keyword">FROM</span>
+      (
+        <span class="hljs-keyword">SELECT</span>
+          input_base,
+          j.VALUE <span class="hljs-keyword">AS</span> digit
+        <span class="hljs-keyword">FROM</span>
+          <span class="hljs-built_in">JSON_EACH</span>(digits) j
+      )
+    <span class="hljs-keyword">WHERE</span>
+      digit <span class="hljs-operator">&lt;</span> <span class="hljs-number">0</span>
+      <span class="hljs-keyword">OR</span> digit <span class="hljs-operator">&gt;=</span> input_base
+  ) <span class="hljs-operator">!=</span> <span class="hljs-number">0</span>
+  <span class="hljs-keyword">AND</span> result <span class="hljs-keyword">ISNULL</span>;
+
+<span class="hljs-keyword">UPDATE</span> &quot;all-your-base&quot;
+<span class="hljs-keyword">SET</span>
+  result <span class="hljs-operator">=</span> <span class="hljs-built_in">JSON_OBJECT</span>(<span class="hljs-string">&#x27;digits&#x27;</span>, <span class="hljs-built_in">JSON_ARRAY</span>(<span class="hljs-number">0</span>))
+<span class="hljs-keyword">WHERE</span>
+  (
+    <span class="hljs-keyword">SELECT</span>
+      <span class="hljs-built_in">COUNT</span>(v)
+    <span class="hljs-keyword">FROM</span>
+      (
+        <span class="hljs-keyword">SELECT</span>
+          j.VALUE v
+        <span class="hljs-keyword">FROM</span>
+          <span class="hljs-built_in">JSON_EACH</span>(digits) j
+      )
+    <span class="hljs-keyword">WHERE</span>
+      v <span class="hljs-operator">!=</span> <span class="hljs-number">0</span>
+  ) <span class="hljs-operator">=</span> <span class="hljs-number">0</span>
+  <span class="hljs-keyword">AND</span> result <span class="hljs-keyword">ISNULL</span>;
+
+<span class="hljs-keyword">UPDATE</span> &quot;all-your-base&quot;
+<span class="hljs-keyword">SET</span>
+  result <span class="hljs-operator">=</span> <span class="hljs-built_in">JSON_OBJECT</span>(
+    <span class="hljs-string">&#x27;digits&#x27;</span>,
+    (
+      <span class="hljs-keyword">WITH</span> <span class="hljs-keyword">RECURSIVE</span>
+        rcte (n, d) <span class="hljs-keyword">AS</span> (
+          <span class="hljs-keyword">VALUES</span>
+            (
+              (
+                <span class="hljs-keyword">SELECT</span>
+                  <span class="hljs-keyword">CAST</span>(
+                    <span class="hljs-built_in">SUM</span>(digit <span class="hljs-operator">*</span> <span class="hljs-built_in">POW</span>(input_base, row_number <span class="hljs-operator">-</span> <span class="hljs-number">1</span>)) <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>
+                  )
+                <span class="hljs-keyword">FROM</span>
+                  (
+                    <span class="hljs-keyword">SELECT</span>
+                      <span class="hljs-built_in">row_number</span>() <span class="hljs-keyword">over</span> () <span class="hljs-keyword">AS</span> row_number,
+                      <span class="hljs-operator">*</span>
+                    <span class="hljs-keyword">FROM</span>
+                      (
+                        <span class="hljs-keyword">SELECT</span>
+                          j.VALUE <span class="hljs-keyword">AS</span> digit
+                        <span class="hljs-keyword">FROM</span>
+                          <span class="hljs-built_in">json_each</span>(digits) j
+                        <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span>
+                          rowid <span class="hljs-keyword">DESC</span>
+                      )
+                  )
+              ),
+              <span class="hljs-operator">-</span><span class="hljs-number">1</span>
+            )
+          <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span>
+          <span class="hljs-keyword">SELECT</span>
+            <span class="hljs-keyword">CAST</span>(n <span class="hljs-operator">%</span> <span class="hljs-built_in">pow</span>(<span class="hljs-number">10</span>, <span class="hljs-keyword">CAST</span>(<span class="hljs-built_in">log10</span>(n) <span class="hljs-keyword">AS</span> <span class="hljs-type">INT</span>)) <span class="hljs-keyword">AS</span> <span class="hljs-type">INT</span>),
+            <span class="hljs-keyword">CAST</span>(n <span class="hljs-operator">/</span> <span class="hljs-built_in">pow</span>(<span class="hljs-number">10</span>, <span class="hljs-keyword">CAST</span>(<span class="hljs-built_in">log10</span>(n) <span class="hljs-keyword">AS</span> <span class="hljs-type">INT</span>)) <span class="hljs-keyword">AS</span> <span class="hljs-type">INT</span>)
+          <span class="hljs-keyword">FROM</span>
+            rcte
+          <span class="hljs-keyword">WHERE</span>
+            n <span class="hljs-operator">!=</span> <span class="hljs-number">0</span>
+        )
+      <span class="hljs-keyword">SELECT</span>
+        <span class="hljs-built_in">JSON_GROUP_ARRAY</span>(d)
+      <span class="hljs-keyword">FROM</span>
+        rcte
+      <span class="hljs-keyword">WHERE</span>
+        d <span class="hljs-operator">&gt;</span> <span class="hljs-operator">-</span><span class="hljs-number">1</span>
+    )
+  )
+<span class="hljs-keyword">WHERE</span>
+  output_base <span class="hljs-operator">=</span> <span class="hljs-number">10</span>
+  <span class="hljs-keyword">AND</span> result <span class="hljs-keyword">ISNULL</span>;
+
+<span class="hljs-keyword">UPDATE</span> &quot;all-your-base&quot;
+<span class="hljs-keyword">SET</span>
+  result <span class="hljs-operator">=</span> <span class="hljs-built_in">JSON_OBJECT</span>(
+    <span class="hljs-string">&#x27;digits&#x27;</span>,
+    (
+      <span class="hljs-keyword">WITH</span> <span class="hljs-keyword">RECURSIVE</span>
+        rcte (n, d) <span class="hljs-keyword">AS</span> (
+          <span class="hljs-keyword">VALUES</span>
+            (
+              (
+                <span class="hljs-keyword">SELECT</span>
+                  <span class="hljs-built_in">GROUP_CONCAT</span>(j.VALUE, <span class="hljs-string">&#x27;&#x27;</span>) <span class="hljs-operator">*</span> <span class="hljs-number">1</span>
+                <span class="hljs-keyword">FROM</span>
+                  <span class="hljs-built_in">JSON_EACH</span>(digits) j
+              ),
+              <span class="hljs-operator">-</span><span class="hljs-number">1</span>
+            )
+          <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span>
+          <span class="hljs-keyword">SELECT</span>
+            n <span class="hljs-operator">/</span> output_base,
+            n <span class="hljs-operator">%</span> output_base
+          <span class="hljs-keyword">FROM</span>
+            rcte
+          <span class="hljs-keyword">WHERE</span>
+            n <span class="hljs-operator">&gt;</span> <span class="hljs-number">0</span>
+        )
+      <span class="hljs-keyword">SELECT</span>
+        <span class="hljs-built_in">JSON_GROUP_ARRAY</span>(d)
+      <span class="hljs-keyword">FROM</span>
+        (
+          <span class="hljs-keyword">SELECT</span>
+            d
+          <span class="hljs-keyword">FROM</span>
+            rcte
+          <span class="hljs-keyword">WHERE</span>
+            d <span class="hljs-operator">&gt;</span> <span class="hljs-operator">-</span><span class="hljs-number">1</span>
+          <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span>
+            <span class="hljs-built_in">row_number</span>() <span class="hljs-keyword">OVER</span> () <span class="hljs-keyword">DESC</span>
+        )
+    )
+  )
+<span class="hljs-keyword">WHERE</span>
+  input_base <span class="hljs-operator">=</span> <span class="hljs-number">10</span>
+  <span class="hljs-keyword">AND</span> result <span class="hljs-keyword">ISNULL</span>;
+
+<span class="hljs-keyword">UPDATE</span> &quot;all-your-base&quot;
+<span class="hljs-keyword">SET</span>
+  result <span class="hljs-operator">=</span> <span class="hljs-built_in">JSON_OBJECT</span>(
+    <span class="hljs-string">&#x27;digits&#x27;</span>,
+    (
+      <span class="hljs-keyword">WITH</span> <span class="hljs-keyword">RECURSIVE</span>
+        rcte (n, d) <span class="hljs-keyword">AS</span> (
+          <span class="hljs-keyword">VALUES</span>
+            (
+              (
+                <span class="hljs-keyword">SELECT</span>
+                  <span class="hljs-keyword">CAST</span>(
+                    <span class="hljs-built_in">SUM</span>(digit <span class="hljs-operator">*</span> <span class="hljs-built_in">POW</span>(input_base, row_number <span class="hljs-operator">-</span> <span class="hljs-number">1</span>)) <span class="hljs-keyword">AS</span> <span class="hljs-type">INTEGER</span>
+                  )
+                <span class="hljs-keyword">FROM</span>
+                  (
+                    <span class="hljs-keyword">SELECT</span>
+                      <span class="hljs-built_in">row_number</span>() <span class="hljs-keyword">over</span> () <span class="hljs-keyword">AS</span> row_number,
+                      <span class="hljs-operator">*</span>
+                    <span class="hljs-keyword">FROM</span>
+                      (
+                        <span class="hljs-keyword">SELECT</span>
+                          j.VALUE <span class="hljs-keyword">AS</span> digit
+                        <span class="hljs-keyword">FROM</span>
+                          <span class="hljs-built_in">json_each</span>(digits) j
+                        <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span>
+                          rowid <span class="hljs-keyword">DESC</span>
+                      )
+                  )
+              ),
+              <span class="hljs-operator">-</span><span class="hljs-number">1</span>
+            )
+          <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span>
+          <span class="hljs-keyword">SELECT</span>
+            n <span class="hljs-operator">/</span> output_base,
+            n <span class="hljs-operator">%</span> output_base
+          <span class="hljs-keyword">FROM</span>
+            rcte
+          <span class="hljs-keyword">WHERE</span>
+            n <span class="hljs-operator">&gt;</span> <span class="hljs-number">0</span>
+        )
+      <span class="hljs-keyword">SELECT</span>
+        <span class="hljs-built_in">JSON_GROUP_ARRAY</span>(d)
+      <span class="hljs-keyword">FROM</span>
+        (
+          <span class="hljs-keyword">SELECT</span>
+            d
+          <span class="hljs-keyword">FROM</span>
+            rcte
+          <span class="hljs-keyword">WHERE</span>
+            d <span class="hljs-operator">&gt;</span> <span class="hljs-operator">-</span><span class="hljs-number">1</span>
+          <span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span>
+            <span class="hljs-built_in">row_number</span>() <span class="hljs-keyword">OVER</span> () <span class="hljs-keyword">DESC</span>
+        )
+    )
+  )
+<span class="hljs-keyword">WHERE</span>
+  input_base <span class="hljs-operator">!=</span> <span class="hljs-number">10</span>
+  <span class="hljs-keyword">AND</span> output_base <span class="hljs-operator">!=</span> <span class="hljs-number">10</span>
+  <span class="hljs-keyword">AND</span> result <span class="hljs-keyword">ISNULL</span>;

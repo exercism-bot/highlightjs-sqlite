@@ -1,0 +1,3 @@
+-- A line comment with SELECT in it
+SELECT 1; /* A block comment
+over two lines */

@@ -1,0 +1,13 @@
+#!/usr/bin/env bun
+// Rewrites every test/markup/*.expected file from the current grammar.
+// Read the diff before committing: the expected files are the spec.
+import hljs from "highlight.js";
+import { Glob } from "bun";
+import defineSqlite from "../src/sqlite";
+
+hljs.registerLanguage("sqlite", defineSqlite);
+for await (const path of new Glob("test/markup/*.txt").scan(".")) {
+  const code = await Bun.file(path).text();
+  const html = hljs.highlight(code, { language: "sqlite" }).value;
+  await Bun.write(path.replace(/\.txt$/, ".expected"), html.trim() + "\n");
+}

@@ -1,0 +1,27 @@
+<span class="hljs-keyword">UPDATE</span> acronym
+<span class="hljs-keyword">SET</span>
+  result <span class="hljs-operator">=</span> (
+    <span class="hljs-keyword">WITH</span> <span class="hljs-keyword">RECURSIVE</span>
+      rcte (string, abbr) <span class="hljs-keyword">AS</span> (
+        <span class="hljs-keyword">VALUES</span>
+          (<span class="hljs-string">&#x27; &#x27;</span> <span class="hljs-operator">||</span> phrase, <span class="hljs-string">&#x27;&#x27;</span>)
+        <span class="hljs-keyword">UNION</span> <span class="hljs-keyword">ALL</span>
+        <span class="hljs-keyword">SELECT</span>
+          <span class="hljs-built_in">SUBSTR</span>(string, <span class="hljs-number">2</span>),
+          abbr <span class="hljs-operator">||</span> <span class="hljs-keyword">CASE</span>
+            <span class="hljs-keyword">WHEN</span> <span class="hljs-built_in">GLOB</span>(<span class="hljs-string">&#x27;[ _-]&#x27;</span>, <span class="hljs-built_in">SUBSTR</span>(string, <span class="hljs-number">1</span>, <span class="hljs-number">1</span>))
+            <span class="hljs-keyword">AND</span> <span class="hljs-built_in">GLOB</span>(<span class="hljs-string">&#x27;[A-Za-z]&#x27;</span>, <span class="hljs-built_in">SUBSTR</span>(string, <span class="hljs-number">2</span>, <span class="hljs-number">1</span>)) <span class="hljs-keyword">THEN</span> <span class="hljs-built_in">SUBSTR</span>(string, <span class="hljs-number">2</span>, <span class="hljs-number">1</span>)
+            <span class="hljs-keyword">ELSE</span> <span class="hljs-string">&#x27;&#x27;</span>
+          <span class="hljs-keyword">END</span>
+        <span class="hljs-keyword">FROM</span>
+          rcte
+        <span class="hljs-keyword">WHERE</span>
+          string <span class="hljs-keyword">GLOB</span> <span class="hljs-string">&#x27;*[ _-]*&#x27;</span>
+      )
+    <span class="hljs-keyword">SELECT</span>
+      <span class="hljs-built_in">UPPER</span>(abbr)
+    <span class="hljs-keyword">FROM</span>
+      rcte
+    <span class="hljs-keyword">WHERE</span>
+      string <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">GLOB</span> <span class="hljs-string">&#x27;*[ _-]*&#x27;</span>
+  );

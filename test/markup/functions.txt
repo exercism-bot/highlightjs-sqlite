@@ -1,0 +1,4 @@
+SELECT SUBSTR(s, 1, 2), json_extract(j, '$.a'), GROUP_CONCAT(x, ','), iif(a, b, c), printf('%d', n);
+SELECT replace(s, 'a', 'b'), glob('*', s), char(65), unicode('A'), strftime('%Y', 'now'), pow(2, 3);
+SELECT value FROM generate_series(1, 10), json_tree('{}');
+SELECT positions(1), my_cte (x) FROM t;

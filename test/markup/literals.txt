@@ -1,0 +1,2 @@
+SELECT 'it''s', x'0A1f', X'', 42, 3.14, .5, 1e10, 2.5E-3, 0xFF, 1_000_000;
+SELECT ?, ?1, :name, @var, $param;

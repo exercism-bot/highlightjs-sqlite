@@ -1,0 +1,2 @@
+<span class="hljs-keyword">SELECT</span> &quot;all-your-base&quot;.value, [order], `select`, &quot;a &quot;&quot;quoted&quot;&quot; name&quot; <span class="hljs-keyword">FROM</span> &quot;all-your-base&quot;;
+<span class="hljs-keyword">SELECT</span> j.key, j.value, key, row, current, result, input, name <span class="hljs-keyword">FROM</span> <span class="hljs-built_in">json_each</span>(payload) j;

@@ -1,0 +1,26 @@
+#!/usr/bin/env bun
+// Renders every example solution in a local clone of exercism/sqlite with
+// each grammar, so the output can be read for mis-highlighting.
+// Usage: bin/render-track ~/Code/exercism/sqlite out/
+import hljs from "highlight.js";
+import { Glob } from "bun";
+import Path from "path";
+import { mkdirSync } from "fs";
+import defineSqlite from "../src/sqlite";
+
+hljs.registerLanguage("sqlite", defineSqlite);
+const [trackDir, outDir] = process.argv.slice(2);
+const languages = ["sqlite", "sql", "pgsql"];
+for (const lang of languages) mkdirSync(Path.join(outDir, lang), { recursive: true });
+
+let count = 0;
+for await (const file of new Glob("exercises/*/*/.meta/*.sql").scan({ cwd: trackDir, dot: true })) {
+  const code = await Bun.file(Path.join(trackDir, file)).text();
+  const slug = file.split("/")[2];
+  for (const lang of languages) {
+    const html = hljs.highlight(code, { language: lang }).value;
+    await Bun.write(Path.join(outDir, lang, `${slug}.html`), html);
+  }
+  count++;
+}
+console.log(`Rendered ${count} files`);

@@ -1,0 +1,1 @@
+SELECT a || b, j -> '$.a', j ->> '$.b', a << 2, a >> 1, ~a, a & b, a | b, a == b, a <> b, a != b, a <= b, a % 2;

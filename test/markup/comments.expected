@@ -1,0 +1,3 @@
+<span class="hljs-comment">-- A line comment with SELECT in it</span>
+<span class="hljs-keyword">SELECT</span> <span class="hljs-number">1</span>; <span class="hljs-comment">/* A block comment
+over two lines */</span>

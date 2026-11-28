@@ -1,0 +1,15 @@
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS scores (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  player TEXT NOT NULL,
+  points INTEGER
+) STRICT;
+
+UPDATE scores
+SET
+  points = IIF(points ISNULL, 0, points)
+WHERE
+  player GLOB 'A*';
+
+SELECT player, GROUP_CONCAT(points, ', ') FROM scores GROUP BY player;
